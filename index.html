@@ -232,7 +232,10 @@
           <div id="malaga-wind-badge" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"></div>
           <div id="travel-home-badge" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-400/25 border border-indigo-300/30 text-indigo-100 text-[11px] font-medium"></div>
         </div>
-        <span id="last-updated" class="text-[10px] text-white/60">Actualizando...</span>
+        <div id="hero-next-sun" class="inline-flex items-center gap-1 text-[11px] font-medium text-white/85 shrink-0" title="Próximo evento solar">
+          <span id="hero-sun-icon-wrap" class="inline-flex items-center"><i data-lucide="sunrise" class="w-3.5 h-3.5 text-amber-200"></i></span>
+          <span id="hero-sun-time">--:--</span>
+        </div>
       </div>
 
       <!-- Integrated Outfit & Laundry Assistant -->
@@ -458,7 +461,7 @@
     <!-- Footer -->
     <footer class="text-center text-[10px] text-white/55 pt-0.5 pb-3 flex flex-col gap-0.5">
       <p>Datos en tiempo real de <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="underline hover:text-white/85">Open-Meteo</a> · <span id="footer-coords">36.6947, -4.4419</span></p>
-      <p>PWA lista para GitHub Pages y futuro empaquetado APK</p>
+      <p>Actualizado: <span id="last-updated">--:--</span> · PWA lista para GitHub Pages y APK</p>
     </footer>
   </div>
 
@@ -695,6 +698,9 @@
         uvLevel: document.getElementById('uv-level'),
         uvBar: document.getElementById('uv-bar'),
         uvMax: document.getElementById('uv-max'),
+        heroNextSun: document.getElementById('hero-next-sun'),
+        heroSunIconWrap: document.getElementById('hero-sun-icon-wrap'),
+        heroSunTime: document.getElementById('hero-sun-time'),
         sunriseTime: document.getElementById('sunrise-time'),
         sunsetTime: document.getElementById('sunset-time'),
         sunProgress: document.getElementById('sun-progress'),
@@ -2155,8 +2161,10 @@
         // Sunrise & Sunset
         const srStr = daily.sunrise[todayIdx];
         const ssStr = daily.sunset[todayIdx];
-        el.sunriseTime.textContent = srStr ? srStr.slice(11, 16) : '--:--';
-        el.sunsetTime.textContent = ssStr ? ssStr.slice(11, 16) : '--:--';
+        const srFmt = srStr ? srStr.slice(11, 16) : '--:--';
+        const ssFmt = ssStr ? ssStr.slice(11, 16) : '--:--';
+        el.sunriseTime.textContent = srFmt;
+        el.sunsetTime.textContent = ssFmt;
         if (srStr && ssStr) {
           const srDate = new Date(srStr);
           const ssDate = new Date(ssStr);
@@ -2167,6 +2175,22 @@
           el.daylightDuration.textContent = `Luz solar: ${hrs} h ${mins} min`;
           const pct = Math.min(100, Math.max(0, ((nowDate - srDate) / (ssDate - srDate)) * 100));
           el.sunProgress.style.width = `${pct}%`;
+
+          // Automatic next solar event in hero slot
+          if (nowDate < srDate) {
+            el.heroSunIconWrap.innerHTML = '<i data-lucide="sunrise" class="w-3.5 h-3.5 text-amber-200"></i>';
+            el.heroSunTime.textContent = srFmt;
+            el.heroNextSun.title = 'Amanecer hoy';
+          } else if (nowDate < ssDate) {
+            el.heroSunIconWrap.innerHTML = '<i data-lucide="sunset" class="w-3.5 h-3.5 text-orange-300"></i>';
+            el.heroSunTime.textContent = ssFmt;
+            el.heroNextSun.title = 'Atardecer hoy';
+          } else {
+            const nextSrStr = daily.sunrise[todayIdx + 1] || srStr;
+            el.heroSunIconWrap.innerHTML = '<i data-lucide="sunrise" class="w-3.5 h-3.5 text-amber-200"></i>';
+            el.heroSunTime.textContent = nextSrStr ? nextSrStr.slice(11, 16) : srFmt;
+            el.heroNextSun.title = 'Amanecer mañana';
+          }
         }
 
         // Air Quality & Pollen
